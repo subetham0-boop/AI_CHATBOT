@@ -1,0 +1,295 @@
+
+/* GENERAL STYLING */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* LOGIN AND REGISTER PAGE */
+
+.login-container {
+    background: white;
+    width: 380px;
+    padding: 35px;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+}
+
+.login-container h1 {
+    text-align: center;
+    margin-bottom: 10px;
+    color: #333;
+}
+
+.login-container p {
+    text-align: center;
+    color: #777;
+    margin-bottom: 25px;
+}
+
+.input-group {
+    margin-bottom: 20px;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #333;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    outline: none;
+}
+
+.input-group input:focus {
+    border-color: #667eea;
+}
+
+button {
+    width: 100%;
+    padding: 13px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+button:hover {
+    background: #5266d5;
+}
+
+.register-link {
+    margin-top: 20px;
+}
+
+.register-link a {
+    color: #667eea;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+/* CHATBOT PAGE */
+
+.app-container {
+    width: 100%;
+    height: 100vh;
+    display: flex;
+    background: #343541;
+    overflow: hidden;
+}
+
+/* LEFT SIDEBAR */
+
+.sidebar {
+    width: 260px;
+    min-width: 260px;
+    height: 100vh;
+    background: #202123;
+    color: white;
+    padding: 20px 15px;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar h2 {
+    font-size: 22px;
+    margin-bottom: 25px;
+    padding-left: 5px;
+}
+
+.sidebar h3 {
+    font-size: 14px;
+    color: #aaa;
+    margin: 25px 5px 12px;
+}
+
+#newChatBtn {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid #565869;
+    color: white;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 15px;
+}
+
+#newChatBtn:hover {
+    background: #343541;
+}
+
+#chatList {
+    flex: 1;
+    overflow-y: auto;
+}
+
+#logoutBtn {
+    width: 100%;
+    padding: 12px;
+    background: #444654;
+    color: white;
+    border-radius: 8px;
+    margin-top: 15px;
+}
+
+#logoutBtn:hover {
+    background: #565869;
+}
+
+/* MAIN CHAT AREA */
+
+.main-chat {
+    flex: 1;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #343541;
+    min-width: 0;
+}
+
+.chat-header {
+    background: #343541;
+    color: white;
+    padding: 20px;
+    text-align: center;
+    border-bottom: 1px solid #565869;
+}
+
+.chat-header h2 {
+    margin-bottom: 5px;
+}
+
+.chat-header p {
+    color: #aaa;
+    margin: 0;
+}
+
+/* CHAT MESSAGES */
+
+.chat-messages {
+    flex: 1;
+    padding: 25px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.bot-message {
+    background: #444654;
+    color: white;
+    padding: 14px 18px;
+    border-radius: 12px;
+    max-width: 75%;
+    align-self: flex-start;
+    line-height: 1.6;
+}
+
+.user-message {
+    background: #667eea;
+    color: white;
+    padding: 14px 18px;
+    border-radius: 12px;
+    max-width: 75%;
+    align-self: flex-end;
+    line-height: 1.6;
+}
+
+/* MESSAGE INPUT */
+
+.chat-input {
+    display: flex;
+    padding: 18px;
+    gap: 10px;
+    border-top: 1px solid #565869;
+}
+
+.chat-input input {
+    flex: 1;
+    padding: 14px;
+    border: 1px solid #565869;
+    border-radius: 8px;
+    outline: none;
+    font-size: 15px;
+    background: #40414f;
+    color: white;
+}
+
+.chat-input input::placeholder {
+    color: #aaa;
+}
+
+.chat-input button {
+    width: 100px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.chat-input button:hover {
+    background: #5266d5;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 650px) {
+    .sidebar {
+        width: 190px;
+        min-width: 190px;
+        padding: 12px 8px;
+    }
+
+    .sidebar h2 {
+        font-size: 18px;
+    }
+
+    .chat-messages {
+        padding: 12px;
+    }
+
+    .bot-message,
+    .user-message {
+        max-width: 90%;
+    }
+}
+
+/* CHAT HISTORY BUTTONS */
+
+.chat-history-item {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 8px;
+    background: transparent;
+    color: #eeeeee;
+    border: none;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 14px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chat-history-item:hover {
+    background: #343541;
+}
+
