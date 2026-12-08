@@ -1,4 +1,6 @@
 
+const API_URL = "https://ai-chatbot-qd2i.onrender.com";
+
 let currentChatId = null;
 
 const chatForm = document.getElementById("chatForm");
@@ -9,6 +11,17 @@ const newChatBtn = document.getElementById("newChatBtn");
 const logoutBtn = document.getElementById("logoutBtn");
 const currentChatTitle = document.getElementById("currentChatTitle");
 
+// Common fetch settings
+async function apiFetch(endpoint, options = {}) {
+    return fetch(`${API_URL}${endpoint}`, {
+        ...options,
+        credentials: "include",
+        headers: {
+            ...(options.headers || {})
+        }
+    });
+}
+
 // Display a message
 function displayMessage(message, type) {
     const messageDiv = document.createElement("div");
@@ -18,13 +31,13 @@ function displayMessage(message, type) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
-// Load all previous chats
+// Load previous chats
 async function loadChatList() {
     try {
-        const response = await fetch("/api/chats");
+        const response = await apiFetch("/api/chats");
 
         if (response.status === 401) {
-            window.location.href = "/";
+            window.location.href = "/login.html";
             return [];
         }
 
@@ -57,12 +70,17 @@ async function loadChatList() {
 // Create a new chat
 async function createNewChat() {
     try {
-        const response = await fetch("/api/chats", {
+        const response = await apiFetch("/api/chats", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
             }
         });
+
+        if (response.status === 401) {
+            window.location.href = "/login.html";
+            return;
+        }
 
         const data = await response.json();
 
@@ -91,7 +109,14 @@ async function createNewChat() {
 // Open an existing chat
 async function openChat(chatId) {
     try {
-        const response = await fetch(`/api/chats/${chatId}/messages`);
+        const response = await apiFetch(
+            `/api/chats/${chatId}/messages`
+        );
+
+        if (response.status === 401) {
+            window.location.href = "/login.html";
+            return;
+        }
 
         if (!response.ok) {
             alert("Unable to open this chat");
@@ -145,7 +170,7 @@ chatForm.addEventListener("submit", async function(event) {
     chatMessages.appendChild(loadingMessage);
 
     try {
-        const response = await fetch("/api/chat", {
+        const response = await apiFetch("/api/chat", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -160,13 +185,14 @@ chatForm.addEventListener("submit", async function(event) {
 
         if (response.ok) {
             loadingMessage.textContent = data.reply;
+
             await loadChatList();
 
-            // Update the current title
-            const chats = await fetch("/api/chats");
-            const chatData = await chats.json();
+            const chatsResponse = await apiFetch("/api/chats");
+            const chatData = await chatsResponse.json();
+
             const currentChat = chatData.chats.find(
-                chat => chat.id === currentChatId
+                chat => String(chat.id) === String(currentChatId)
             );
 
             if (currentChat) {
@@ -179,7 +205,9 @@ chatForm.addEventListener("submit", async function(event) {
         }
 
     } catch (error) {
-        loadingMessage.textContent = "Unable to connect to the server.";
+        loadingMessage.textContent =
+            "Unable to connect to the server.";
+
         console.error("Chat Error:", error);
     }
 
@@ -192,14 +220,14 @@ newChatBtn.addEventListener("click", createNewChat);
 // Logout button
 logoutBtn.addEventListener("click", async function() {
     try {
-        const response = await fetch("/api/logout", {
+        const response = await apiFetch("/api/logout", {
             method: "POST"
         });
 
         const data = await response.json();
 
         if (response.ok) {
-            window.location.href = data.redirect;
+            window.location.href = "/login.html";
         } else {
             alert(data.message || "Logout failed");
         }
@@ -210,7 +238,7 @@ logoutBtn.addEventListener("click", async function() {
     }
 });
 
-// Load previous chats when the page opens
+// Load previous chats when page opens
 async function initializeChatbot() {
     const chats = await loadChatList();
 
