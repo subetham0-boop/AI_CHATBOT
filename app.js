@@ -14,7 +14,7 @@ const {
 
 const bcrypt = require("bcrypt");
 const session = require("express-session");
-
+const cors = require("cors");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -29,13 +29,29 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // SESSION
+
+// MIDDLEWARE
+app.set("trust proxy", 1);
+
+app.use(cors({
+    origin: "https://subetha-ai-chatbot.netlify.app",
+    credentials: true
+}));
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// SESSION
+const isProduction = process.env.NODE_ENV === "production";
+
 app.use(session({
     secret: process.env.SESSION_SECRET || "change-this-secret",
     resave: false,
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: false,
+        secure: isProduction,
+        sameSite: isProduction ? "none" : "lax",
         maxAge: 60 * 60 * 1000
     }
 }));

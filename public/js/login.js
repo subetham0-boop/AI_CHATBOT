@@ -1,6 +1,8 @@
 
 const loginForm = document.getElementById("loginForm");
 
+const API_URL = "https://ai-chatbot-qd2i.onrender.com";
+
 loginForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
@@ -8,8 +10,9 @@ loginForm.addEventListener("submit", async function(event) {
     const password = document.getElementById("password").value;
 
     try {
-        const response = await fetch("/api/login", {
+        const response = await fetch(`${API_URL}/api/login`, {
             method: "POST",
+            credentials: "include",
             headers: {
                 "Content-Type": "application/json"
             },
@@ -23,7 +26,7 @@ loginForm.addEventListener("submit", async function(event) {
 
         if (response.ok) {
             alert(data.message);
-            window.location.href = data.redirect;
+            window.location.href = "/chatbot.html";
         } else {
             alert(data.message);
         }
