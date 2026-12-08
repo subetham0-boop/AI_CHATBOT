@@ -1,6 +1,8 @@
 
 const registerForm = document.getElementById("registerForm");
 
+const API_URL = "https://ai-chatbot-qd2i.onrender.com";
+
 registerForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
@@ -9,14 +11,13 @@ registerForm.addEventListener("submit", async function(event) {
     const password = document.getElementById("password").value;
     const confirmPassword = document.getElementById("confirmPassword").value;
 
-    // Check whether passwords match
     if (password !== confirmPassword) {
         alert("Passwords do not match!");
         return;
     }
 
     try {
-        const response = await fetch("/api/register", {
+        const response = await fetch(`${API_URL}/api/register`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
