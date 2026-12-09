@@ -530,13 +530,9 @@ def remove_chat(chat_id):
 # RUN APPLICATION
 # ---------------------------------
 
+# Create database tables when the application starts
+create_users_table()
+create_chat_tables()
+
 if __name__ == "__main__":
-
-    create_users_table()
-    create_chat_tables()
-
-    app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=True
-    )
+    app.run(debug=True)
