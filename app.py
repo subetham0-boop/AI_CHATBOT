@@ -433,6 +433,9 @@ def send_message(chat_id):
                 ollama_username,
                 ollama_password
             ),
+            headers={
+                "ngrok-skip-browser-warning": "true"
+            },
             json={
                 "model": "llama3.2:1b",
                 "messages": conversation,
@@ -443,7 +446,18 @@ def send_message(chat_id):
 
         response.raise_for_status()
 
-        ai_response = response.json()["message"]["content"]
+        result = response.json()
+
+        ai_response = result["message"]["content"]
+
+    except requests.exceptions.Timeout:
+
+        print("Ollama error: Request timed out")
+
+        return jsonify({
+            "status": "error",
+            "message": "AI response timed out. Please try again."
+        }), 504
 
     except Exception as e:
 
@@ -559,3 +573,4 @@ create_chat_tables()
 
 if __name__ == "__main__":
     app.run(debug=True)
+
