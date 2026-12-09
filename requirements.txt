@@ -7,4 +7,4 @@ Flask-Session
 bcrypt
 ollama
 gunicorn
-
+requests

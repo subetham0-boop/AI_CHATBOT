@@ -1,6 +1,6 @@
 
 import os
-import ollama
+import requests
 
 from flask import (
     Flask,
@@ -383,14 +383,14 @@ def send_message(chat_id):
     # Get previous conversation
     previous_messages = get_chat_messages(chat_id, user_id)
 
-    # Save the user's message
+    # Save user's message
     if not save_message(chat_id, "user", prompt):
         return jsonify({
             "status": "error",
             "message": "Unable to save your message!"
         }), 500
 
-    # Generate a title from the first message
+    # Generate title from first message
     if len(previous_messages) == 0:
         update_chat_title_from_message(
             chat_id,
@@ -412,33 +412,52 @@ def send_message(chat_id):
         "content": prompt
     })
 
-    # Get AI response
+    # ---------------------------------
+    # GET AI RESPONSE THROUGH NGROK
+    # ---------------------------------
+
     try:
 
-        response = ollama.chat(
-            model="llama3.2:1b",
-            messages=conversation
+        ollama_url = os.getenv("OLLAMA_URL")
+        ollama_username = os.getenv("OLLAMA_USERNAME")
+        ollama_password = os.getenv("OLLAMA_PASSWORD")
+
+        if not ollama_url or not ollama_username or not ollama_password:
+            raise ValueError(
+                "Ollama connection variables are missing"
+            )
+
+        response = requests.post(
+            ollama_url.rstrip("/") + "/api/chat",
+            auth=(
+                ollama_username,
+                ollama_password
+            ),
+            json={
+                "model": "llama3.2:1b",
+                "messages": conversation,
+                "stream": False
+            },
+            timeout=180
         )
 
-        ai_response = response["message"]["content"].strip()
+        response.raise_for_status()
 
-        if not ai_response:
-            raise ValueError("The AI returned an empty response.")
+        ai_response = response.json()["message"]["content"]
 
-    except Exception as error:
+    except Exception as e:
 
-        print("Ollama error:", error)
+        print("Ollama error:", str(e))
 
         return jsonify({
             "status": "error",
-            "message": (
-                "Unable to get an AI response. "
-                "Please check whether Ollama is running "
-                "and llama3.2:1b is installed."
-            )
-        }), 503
+            "message": "Unable to get AI response"
+        }), 500
 
-    # Save AI response
+    # ---------------------------------
+    # SAVE AI RESPONSE
+    # ---------------------------------
+
     if not save_message(chat_id, "assistant", ai_response):
         return jsonify({
             "status": "error",
@@ -527,12 +546,16 @@ def remove_chat(chat_id):
 
 
 # ---------------------------------
-# RUN APPLICATION
+# DATABASE TABLE INITIALIZATION
 # ---------------------------------
 
-# Create database tables when the application starts
 create_users_table()
 create_chat_tables()
+
+
+# ---------------------------------
+# RUN APPLICATION
+# ---------------------------------
 
 if __name__ == "__main__":
     app.run(debug=True)
