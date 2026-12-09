@@ -1,0 +1,93 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Chatbot</title>
+
+    <link rel="stylesheet" href="/static/css/chatbot.css">
+</head>
+
+<body>
+
+    <div class="app-container">
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+
+            <div class="sidebar-header">
+                <h2>AI Chatbot</h2>
+
+                <button id="newChatBtn">
+                    + New Chat
+                </button>
+            </div>
+
+            <h3>Chat History</h3>
+
+            <div id="chatHistory" class="chat-history">
+            </div>
+
+            <div class="sidebar-footer">
+
+                <span id="username">{{ username }}</span>
+
+                <button id="logoutBtn">
+                    Logout
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- Main Chat Area -->
+        <main class="main-content">
+
+            <header class="topbar">
+
+                <button id="menuBtn">☰</button>
+
+                <h2 id="chatTitle">New Chat</h2>
+
+            </header>
+
+
+            <!-- Messages -->
+            <section id="chatMessages" class="chat-messages">
+
+                <div class="welcome-message">
+                    <h1>How can I help you today?</h1>
+                    <p>Ask me anything!</p>
+                </div>
+
+            </section>
+
+
+            <!-- Message Input -->
+            <form id="chatForm" class="chat-input-area">
+
+                <input
+                    type="text"
+                    id="userInput"
+                    placeholder="Message AI Chatbot..."
+                    autocomplete="off"
+                    required
+                >
+
+                <button type="submit" id="sendBtn">
+                    Send
+                </button>
+
+            </form>
+
+        </main>
+
+    </div>
+
+    <script src="/static/js/chatbot.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,542 @@
+
+import os
+import ollama
+
+from flask import (
+    Flask,
+    jsonify,
+    request,
+    render_template,
+    session,
+    redirect,
+    url_for
+)
+
+from dotenv import load_dotenv
+
+from database import (
+    get_db_connection,
+    create_users_table,
+    register_user,
+    login_user,
+    create_chat_tables,
+    create_chat,
+    get_user_chats,
+    get_chat_messages,
+    save_message,
+    rename_chat,
+    delete_chat,
+    check_chat_owner,
+    update_chat_title_from_message
+)
+
+
+# ---------------------------------
+# LOAD ENVIRONMENT VARIABLES
+# ---------------------------------
+
+load_dotenv()
+
+
+# ---------------------------------
+# FLASK APPLICATION
+# ---------------------------------
+
+app = Flask(
+    __name__,
+    static_folder="public",
+    static_url_path="/static"
+)
+
+app.secret_key = os.getenv("SECRET_KEY")
+
+if not app.secret_key:
+    raise RuntimeError("Please add SECRET_KEY to your .env file")
+
+
+# ---------------------------------
+# HOME PAGE
+# ---------------------------------
+
+@app.route("/")
+def home():
+
+    if session.get("user_id"):
+        return redirect(url_for("chatbot"))
+
+    return redirect(url_for("login"))
+
+
+# ---------------------------------
+# REGISTER
+# ---------------------------------
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+
+    if request.method == "GET":
+        return render_template("register.html")
+
+    data = request.get_json(silent=True) or {}
+
+    username = data.get("username", "").strip()
+    email = data.get("email", "").strip().lower()
+    password = data.get("password", "")
+
+    if not username or not email or not password:
+        return jsonify({
+            "status": "error",
+            "message": "All fields are required!"
+        }), 400
+
+    if "@" not in email or "." not in email.split("@")[-1]:
+        return jsonify({
+            "status": "error",
+            "message": "Enter a valid email address!"
+        }), 400
+
+    if len(password) < 6:
+        return jsonify({
+            "status": "error",
+            "message": "Password must contain at least 6 characters!"
+        }), 400
+
+    success = register_user(username, email, password)
+
+    if success:
+        return jsonify({
+            "status": "success",
+            "message": "Registration successful!"
+        }), 201
+
+    return jsonify({
+        "status": "error",
+        "message": "Email already exists or registration failed!"
+    }), 400
+
+
+# ---------------------------------
+# LOGIN
+# ---------------------------------
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+
+    if request.method == "GET":
+
+        if session.get("user_id"):
+            return redirect(url_for("chatbot"))
+
+        return render_template("login.html")
+
+    data = request.get_json(silent=True) or {}
+
+    email = data.get("email", "").strip().lower()
+    password = data.get("password", "")
+
+    if not email or not password:
+        return jsonify({
+            "status": "error",
+            "message": "Email and password are required!"
+        }), 400
+
+    user = login_user(email, password)
+
+    if user:
+
+        session.clear()
+        session["user_id"] = user["id"]
+        session["username"] = user["username"]
+
+        return jsonify({
+            "status": "success",
+            "message": "Login successful!",
+            "user": user
+        }), 200
+
+    return jsonify({
+        "status": "error",
+        "message": "Invalid email or password!"
+    }), 401
+
+
+# ---------------------------------
+# CHATBOT PAGE
+# ---------------------------------
+
+@app.route("/chatbot")
+def chatbot():
+
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+
+    return render_template(
+        "chatbot.html",
+        username=session.get("username")
+    )
+
+
+# ---------------------------------
+# LOGOUT
+# ---------------------------------
+
+@app.route("/logout", methods=["GET", "POST"])
+def logout():
+
+    session.clear()
+
+    return jsonify({
+        "status": "success",
+        "message": "Logged out successfully!"
+    })
+
+
+# ---------------------------------
+# GET LOGGED-IN USER
+# ---------------------------------
+
+def get_logged_in_user():
+
+    return session.get("user_id")
+
+
+# ---------------------------------
+# TEST DATABASE
+# ---------------------------------
+
+@app.route("/test-db")
+def test_database():
+
+    connection = get_db_connection()
+
+    if connection:
+
+        connection.close()
+
+        return jsonify({
+            "status": "success",
+            "message": "PostgreSQL connected successfully!"
+        })
+
+    return jsonify({
+        "status": "error",
+        "message": "Database connection failed!"
+    }), 500
+
+
+# ---------------------------------
+# GET ALL USER CHATS
+# ---------------------------------
+
+@app.route("/api/chats", methods=["GET"])
+def fetch_chats():
+
+    user_id = get_logged_in_user()
+
+    if not user_id:
+        return jsonify({
+            "status": "error",
+            "message": "Please login first!"
+        }), 401
+
+    chats = get_user_chats(user_id)
+
+    return jsonify({
+        "status": "success",
+        "chats": chats
+    })
+
+
+# ---------------------------------
+# CREATE NEW CHAT
+# ---------------------------------
+
+@app.route("/api/chats", methods=["POST"])
+def new_chat():
+
+    user_id = get_logged_in_user()
+
+    if not user_id:
+        return jsonify({
+            "status": "error",
+            "message": "Please login first!"
+        }), 401
+
+    chat_id = create_chat(user_id)
+
+    if chat_id:
+
+        return jsonify({
+            "status": "success",
+            "message": "New chat created!",
+            "chat_id": chat_id
+        }), 201
+
+    return jsonify({
+        "status": "error",
+        "message": "Unable to create chat!"
+    }), 500
+
+
+# ---------------------------------
+# OPEN PREVIOUS CHAT
+# ---------------------------------
+
+@app.route("/api/chats/<int:chat_id>", methods=["GET"])
+def open_chat(chat_id):
+
+    user_id = get_logged_in_user()
+
+    if not user_id:
+        return jsonify({
+            "status": "error",
+            "message": "Please login first!"
+        }), 401
+
+    if not check_chat_owner(chat_id, user_id):
+        return jsonify({
+            "status": "error",
+            "message": "Chat not found!"
+        }), 404
+
+    messages = get_chat_messages(chat_id, user_id)
+
+    connection = get_db_connection()
+
+    if connection is None:
+        return jsonify({
+            "status": "error",
+            "message": "Database connection failed!"
+        }), 500
+
+    cursor = connection.cursor()
+
+    try:
+
+        cursor.execute("""
+            SELECT title
+            FROM chats
+            WHERE id = %s AND user_id = %s
+        """, (chat_id, user_id))
+
+        chat = cursor.fetchone()
+
+    finally:
+
+        cursor.close()
+        connection.close()
+
+    if not chat:
+        return jsonify({
+            "status": "error",
+            "message": "Chat not found!"
+        }), 404
+
+    return jsonify({
+        "status": "success",
+        "chat_id": chat_id,
+        "title": chat[0],
+        "messages": messages
+    })
+
+
+# ---------------------------------
+# SEND MESSAGE TO OLLAMA
+# ---------------------------------
+
+@app.route(
+    "/api/chats/<int:chat_id>/messages",
+    methods=["POST"]
+)
+def send_message(chat_id):
+
+    user_id = get_logged_in_user()
+
+    if not user_id:
+        return jsonify({
+            "status": "error",
+            "message": "Please login first!"
+        }), 401
+
+    if not check_chat_owner(chat_id, user_id):
+        return jsonify({
+            "status": "error",
+            "message": "Chat not found!"
+        }), 404
+
+    data = request.get_json(silent=True) or {}
+
+    prompt = data.get("message", "").strip()
+
+    if not prompt:
+        return jsonify({
+            "status": "error",
+            "message": "Please enter a message!"
+        }), 400
+
+    if len(prompt) > 10000:
+        return jsonify({
+            "status": "error",
+            "message": "Message is too long!"
+        }), 400
+
+    # Get previous conversation
+    previous_messages = get_chat_messages(chat_id, user_id)
+
+    # Save the user's message
+    if not save_message(chat_id, "user", prompt):
+        return jsonify({
+            "status": "error",
+            "message": "Unable to save your message!"
+        }), 500
+
+    # Generate a title from the first message
+    if len(previous_messages) == 0:
+        update_chat_title_from_message(
+            chat_id,
+            user_id,
+            prompt
+        )
+
+    # Prepare conversation for Ollama
+    conversation = []
+
+    for message in previous_messages:
+        conversation.append({
+            "role": message["role"],
+            "content": message["content"]
+        })
+
+    conversation.append({
+        "role": "user",
+        "content": prompt
+    })
+
+    # Get AI response
+    try:
+
+        response = ollama.chat(
+            model="llama3.2:1b",
+            messages=conversation
+        )
+
+        ai_response = response["message"]["content"].strip()
+
+        if not ai_response:
+            raise ValueError("The AI returned an empty response.")
+
+    except Exception as error:
+
+        print("Ollama error:", error)
+
+        return jsonify({
+            "status": "error",
+            "message": (
+                "Unable to get an AI response. "
+                "Please check whether Ollama is running "
+                "and llama3.2:1b is installed."
+            )
+        }), 503
+
+    # Save AI response
+    if not save_message(chat_id, "assistant", ai_response):
+        return jsonify({
+            "status": "error",
+            "message": "AI responded, but saving the response failed."
+        }), 500
+
+    return jsonify({
+        "status": "success",
+        "user_message": prompt,
+        "ai_response": ai_response
+    })
+
+
+# ---------------------------------
+# RENAME CHAT
+# ---------------------------------
+
+@app.route("/api/chats/<int:chat_id>", methods=["PATCH"])
+def update_chat_title(chat_id):
+
+    user_id = get_logged_in_user()
+
+    if not user_id:
+        return jsonify({
+            "status": "error",
+            "message": "Please login first!"
+        }), 401
+
+    data = request.get_json(silent=True) or {}
+
+    title = data.get("title", "").strip()
+
+    if not title:
+        return jsonify({
+            "status": "error",
+            "message": "Chat title is required!"
+        }), 400
+
+    if len(title) > 200:
+        return jsonify({
+            "status": "error",
+            "message": "Title must be 200 characters or fewer!"
+        }), 400
+
+    success = rename_chat(chat_id, user_id, title)
+
+    if success:
+        return jsonify({
+            "status": "success",
+            "message": "Chat renamed successfully!"
+        })
+
+    return jsonify({
+        "status": "error",
+        "message": "Chat not found or rename failed!"
+    }), 404
+
+
+# ---------------------------------
+# DELETE CHAT
+# ---------------------------------
+
+@app.route("/api/chats/<int:chat_id>", methods=["DELETE"])
+def remove_chat(chat_id):
+
+    user_id = get_logged_in_user()
+
+    if not user_id:
+        return jsonify({
+            "status": "error",
+            "message": "Please login first!"
+        }), 401
+
+    success = delete_chat(chat_id, user_id)
+
+    if success:
+        return jsonify({
+            "status": "success",
+            "message": "Chat deleted successfully!"
+        })
+
+    return jsonify({
+        "status": "error",
+        "message": "Chat not found or delete failed!"
+    }), 404
+
+
+# ---------------------------------
+# RUN APPLICATION
+# ---------------------------------
+
+if __name__ == "__main__":
+
+    create_users_table()
+    create_chat_tables()
+
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=True
+    )
