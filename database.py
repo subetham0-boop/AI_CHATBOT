@@ -527,3 +527,49 @@ def update_chat_title_from_message(chat_id, user_id, title):
 
         cursor.close()
         connection.close()
+
+def get_or_create_google_user(google_id, email, username):
+    conn = get_db_connection()
+
+    try:
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+
+        # Check whether this Google account already exists
+        cur.execute(
+            "SELECT * FROM users WHERE google_id = %s OR email = %s",
+            (google_id, email)
+        )
+        user = cur.fetchone()
+
+        if user:
+            if not user["google_id"]:
+                cur.execute(
+                    "UPDATE users SET google_id = %s WHERE id = %s",
+                    (google_id, user["id"])
+                )
+                conn.commit()
+
+            return dict(user)
+
+        # Create a new Google user
+        cur.execute(
+            """
+            INSERT INTO users (username, email, google_id, password)
+            VALUES (%s, %s, %s, NULL)
+            RETURNING id, username, email, google_id
+            """,
+            (username, email, google_id)
+        )
+
+        user = cur.fetchone()
+        conn.commit()
+
+        return dict(user)
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cur.close()
+        conn.close()

@@ -28,6 +28,7 @@ from database import (
     delete_chat,
     check_chat_owner,
     update_chat_title_from_message
+    get_or_create_google_user
 )
 
 
@@ -49,6 +50,19 @@ app = Flask(
 )
 
 app.secret_key = os.getenv("SECRET_KEY")
+from authlib.integrations.flask_client import OAuth
+
+oauth = OAuth(app)
+
+oauth.register(
+    name="google",
+    client_id=os.getenv("GOOGLE_CLIENT_ID"),
+    client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
+    server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+    client_kwargs={
+        "scope": "openid email profile"
+    }
+)
 
 if not app.secret_key:
     raise RuntimeError("Please add SECRET_KEY to your .env file")
@@ -159,6 +173,41 @@ def login():
         "message": "Invalid email or password!"
     }), 401
 
+
+@app.route("/google/login")
+def google_login():
+    redirect_uri = "https://aichatbot-production-ff2f9015.up.railway.app/google/callback"
+    return oauth.google.authorize_redirect(redirect_uri)
+
+
+@app.route("/google/callback")
+def google_callback():
+    try:
+        token = oauth.google.authorize_access_token()
+        userinfo = token.get("userinfo")
+
+        if not userinfo:
+            userinfo = oauth.google.userinfo()
+
+        google_id = userinfo["sub"]
+        email = userinfo["email"]
+        username = userinfo.get("name") or email.split("@")[0]
+
+        user = get_or_create_google_user(
+            google_id,
+            email,
+            username
+        )
+
+        session.clear()
+        session["user_id"] = user["id"]
+        session["username"] = user["username"]
+
+        return redirect(url_for("chatbot"))
+
+    except Exception as e:
+        print("Google login error:", e)
+        return redirect(url_for("login"))
 
 # ---------------------------------
 # CHATBOT PAGE
