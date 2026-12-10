@@ -53,7 +53,8 @@ app.secret_key = os.getenv("SECRET_KEY")
 from authlib.integrations.flask_client import OAuth
 
 oauth = OAuth(app)
-
+print("GOOGLE CLIENT ID loaded:", bool(os.getenv("GOOGLE_CLIENT_ID")))
+print("GOOGLE CLIENT SECRET loaded:", bool(os.getenv("GOOGLE_CLIENT_SECRET")))
 oauth.register(
     name="google",
     client_id=os.getenv("GOOGLE_CLIENT_ID"),
