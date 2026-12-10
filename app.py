@@ -57,8 +57,8 @@ print("GOOGLE CLIENT ID loaded:", bool(os.getenv("GOOGLE_CLIENT_ID")))
 print("GOOGLE CLIENT SECRET loaded:", bool(os.getenv("GOOGLE_CLIENT_SECRET")))
 oauth.register(
     name="google",
-    client_id=os.getenv("GOOGLE_CLIENT_ID"),
-    client_secret=os.getenv("GOOGLE_CLIENT_SECRET"),
+    client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip(),
+    client_secret=os.getenv("GOOGLE_CLIENT_SECRET", "").strip(),
     server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
     client_kwargs={
         "scope": "openid email profile"
