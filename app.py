@@ -27,7 +27,7 @@ from database import (
     rename_chat,
     delete_chat,
     check_chat_owner,
-    update_chat_title_from_message
+    update_chat_title_from_message,
     get_or_create_google_user
 )
 
